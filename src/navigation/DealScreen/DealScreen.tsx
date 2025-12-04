@@ -1,5 +1,5 @@
-import {Text, View, StyleSheet} from "react-native";
-import { RootStackScreenProps } from "../RootNavigator";
+import {View, StyleSheet} from "react-native";
+import {RootStackScreenProps} from "../RootNavigator";
 import {useQuery} from "@tanstack/react-query";
 import {fetchDetailedDeal} from "../../services/api/deals.tsx";
 import {useIsFocused} from "@react-navigation/native";
