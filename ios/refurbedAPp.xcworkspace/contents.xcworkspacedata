@@ -2,9 +2,12 @@
 <Workspace
    version = "1.0">
    <FileRef
-      location = "group:refurbedAPp.xcodeproj">
+      location = "group:refurbedApp.xcodeproj">
    </FileRef>
    <FileRef
       location = "group:Pods/Pods.xcodeproj">
+   </FileRef>
+   <FileRef
+      location = "group:refurbedAPp.xcodeproj">
    </FileRef>
 </Workspace>

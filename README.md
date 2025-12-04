@@ -1,97 +1,101 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+## How the app is built
 
-# Getting Started
+![demo.jpeg](demo.jpeg)
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+React-native core was selected over Expo to have control over native modules, build process and to keep permission list minimal and app size low; Tradeoff: more time-consuming to set up OTA and CI/CD;
 
-## Step 1: Start Metro
+### Folder structure
+- **components**: - presentational components, no business logic besides formatting and press handlers
+- **hooks**: - Hooks containing logic for UI layer 
+- **navigation**: - Navigation stacks and actual screens (containers). Handles navigation hierarchy, API calls, local state management, navigation params and deep linking; Decided to merge because they are usually tightly coupled via params types and hierarchy
+- **services**: - API clients, remote config fetcher, analytics, other 3rd party integrations. No state management here
+- **providers**: - Global state management and services, including remote configs, analytics, auth, theme, localization and functionality used across screens
+- **utils**: - helper functions
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+This approach separates concepts, making it easier to test each level and add/remove modules without costly refactoring;
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+Provided that the app is built by one app team, this structure is enough and can be extended with auth, global state management, offline support and third parties;
+
+When we scale to multiple teams, we can consider moving to feature-based folder structure and modularize the app to enable parallel development at high velocity;
+
+### State Management
+- **react query**: used for API calls. Pros: possabilities for extending API logic (caching, reloading, refreshing, error handing) without bioplate and a popular choice in 2025; Cons: extra dependency and might be deprecated in 2-3 years
+- **context api**: used for remote configs, analytics and similar. Pros: 1. unifed way of managing global state. 2. possabilities for adding: error handing, auth, theme, localization; 3. Ease of type-safe dependency injection in the tests without mocks. Cons: extra boilerplate, messy context nesting if hierarchy is not handled properly
+- **useState**: used for screen-level UI state. Pros: saves time short term, no need to manage global state. Cons: keeping deals locally might not work for more complex navigation with state sharing between screens
+
+### Analytics
+- Supports multiple analytics providers
+- Environment-based switching (LOCAL in dev, FIREBASE in prod)
+- Easily extendable to add Sentry, Amplitude, etc.
+
+
+# My environment
+```
+> node --version
+v20.19.5
+
+> yarn --version
+1.22.22
+
+> xcodebuild -version
+Xcode 26.1.1
+Build version 17B100
+
+> bundler --version
+Bundler version 1.17.2
+
+> sw_vers
+ProductName:            macOS
+ProductVersion:         26.0.1
+BuildVersion:           25A362
+
+```
+
+## Building the ios app
 
 ```sh
 # Using npm
-npm start
+yarn install --frozen-lockfile
 
-# OR using Yarn
-yarn start
-```
+cd ios
 
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
-```
-
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
+budle install
 bundle exec pod install
+
+cd ..
+
+react-native run-ios
 ```
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+## Building the android app
+Warning: hasn't been tested properly due to limited time;
 
 ```sh
 # Using npm
-npm run ios
+yarn install --frozen-lockfile
 
-# OR using Yarn
-yarn ios
+cd android
+
+./gradlew installDebug
+
+cd ..
+
+react-native run-android
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+## How to release this to production
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+### Development:
+1. Implement real api and remote config and the rest of the app screens
+2. Add more test or/and more sophisticated ts types coverage
+3. Add Error handling and logging (Sentry or Bugsnag)
+4. Configure Deep linking
+5. add real App icons, themes, localization 
 
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+### Release process
+1. Release with the feature flag OFF
+2. Wait until enough users (>1,000) install the new build or OTA update
+3. Gradually enable the feature flag for 1, 10, 50% of new users
+4. Monitor crash rates, performance and product metrics
+5. Work with a PM to roll out the feature to 100% of users if everything looks good
+6. Rollback the feature flag if major issues arise
